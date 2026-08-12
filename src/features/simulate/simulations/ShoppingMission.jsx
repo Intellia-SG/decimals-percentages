@@ -85,16 +85,28 @@ export default function ShoppingMission({ onComplete }) {
       </div>
 
       {/* Discount slider */}
-      <div className="shift-track-wrap">
-        <input
-          type="range" min={0} max={90} step={10} value={guess}
-          onChange={handleSlide}
-          className="shift-slider discount-slider"
-          aria-label="Drag to set the discount percentage"
-          disabled={confirmed}
-        />
-        <div className="shift-track-labels">
-          <span>0%</span><span>45%</span><span>90%</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', marginBottom: '8px' }}>
+        <div className="shift-track-wrap" style={{ flex: 1, marginBottom: 0 }}>
+          <input
+            type="range" min={0} max={90} step={10} value={guess}
+            onChange={handleSlide}
+            className="shift-slider discount-slider"
+            aria-label="Drag to set the discount percentage"
+            disabled={confirmed}
+          />
+          <div className="shift-track-labels">
+            <span>0%</span><span>45%</span><span>90%</span>
+          </div>
+        </div>
+        <div style={{
+          minWidth: '95px',
+          fontWeight: 800,
+          fontSize: '0.95rem',
+          color: (guess / 100) === decimal ? 'var(--gold)' : '#00e676',
+          transition: 'color 0.2s',
+          whiteSpace: 'nowrap'
+        }}>
+          = {(guess / 100).toFixed(2)} decimal
         </div>
       </div>
 

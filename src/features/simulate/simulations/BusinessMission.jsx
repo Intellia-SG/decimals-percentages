@@ -75,6 +75,11 @@ export default function BusinessMission({ onComplete }) {
         Tap the bar to build your percent guess!
       </p>
 
+      {/* Legend strip */}
+      <div style={{ fontSize: '0.9rem', fontWeight: 800, textAlign: 'center', marginBottom: '8px', color: 'var(--gold)' }}>
+        💡 Tap a segment to set your % guess — each block = 10%
+      </div>
+
       {/* Reference profit fill (only revealed after confirming) */}
       <div className="profit-bar-track">
         {Array.from({ length: SEGMENTS }, (_, i) => (

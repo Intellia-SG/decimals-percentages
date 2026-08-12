@@ -98,6 +98,11 @@ export default function RingTossMission({ onComplete }) {
       {/* Decimal-shift readout */}
       <div className="shift-readout">{displays[shift]}{shift === 2 ? '%' : ''}</div>
 
+      {/* Hint strip */}
+      <div style={{ fontSize: '0.9rem', fontWeight: 800, textAlign: 'center', marginBottom: '6px', color: 'var(--gold)' }}>
+        🎯 Drag all the way to ×100 to find the percent!
+      </div>
+
       {/* Shift slider */}
       <div className="shift-track-wrap">
         <input

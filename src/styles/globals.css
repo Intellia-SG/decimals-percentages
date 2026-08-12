@@ -129,8 +129,31 @@ body {
 .journey-step:hover { background: rgba(255,255,255,0.06); color: var(--color-text); }
 .journey-step.active { background: rgba(255,193,7,0.16); color: var(--gold); }
 .journey-step-icon  { font-size: 1.05rem; }
-.journey-step-label { font-size: 0.6rem; font-weight: 800; font-family: var(--font-display); letter-spacing: 0.04em; }
+.journey-step-label { font-size: 0.72rem; font-weight: 900; font-family: var(--font-display); letter-spacing: 0.04em; }
 .journey-connector  { width: 10px; height: 2px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+
+.journey-home-btn,
+.journey-volume-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  flex-shrink: 0;
+}
+.journey-home-btn:hover,
+.journey-volume-btn:hover {
+  background: rgba(255, 193, 7, 0.16);
+}
+.journey-volume-btn {
+  margin-left: 6px;
+}
 
 /* ════════════════════════════════════════════
    GLASS CARD
@@ -450,12 +473,12 @@ body {
 .wonder-emoji    { font-size: 2.8rem; margin-bottom: 8px; }
 .wonder-question {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.5;
   margin-bottom: 8px;
 }
-.wonder-subtext  { font-style: italic; color: var(--color-text-muted); font-size: 0.9rem; }
+.wonder-subtext  { font-style: italic; font-size: 1rem; font-weight: 600; color: rgba(255,255,255,0.8); }
 .wonder-discover {
   background: linear-gradient(135deg, rgba(255,193,7,0.15), rgba(255,112,67,0.1));
   border: 1px solid rgba(255, 193, 7, 0.3);
@@ -597,7 +620,7 @@ body {
   font-family: var(--font-display);
   white-space: nowrap;
 }
-.station-tab.active  { border-color: var(--gold); background: rgba(255,193,7,0.12); }
+.station-tab.active  { border-color: var(--gold); background: rgba(255,193,7,0.12); animation: tabPulse 2.4s ease-in-out infinite; }
 .station-tab .station-tab-icon  { font-size: 1.3rem; }
 .station-tab .station-tab-label { font-size: 0.72rem; font-weight: 700; }
 .simulate-card {
@@ -809,8 +832,9 @@ body {
 }
 .sim-instruction {
   font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 1rem;
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.6;
   color: rgba(255, 255, 255, 0.85);
   text-align: center;
   margin-bottom: 8px;
@@ -1439,12 +1463,12 @@ body {
 .game-scale .mode-card .mode-desc { font-size: 0.88rem; }
 
 /* Buttons (Check Answer / Next Round / world & mode nav / boss actions) */
-.game-scale .btn      { font-size: 1.12rem; padding: 14px 30px; min-height: 50px; }
-.game-scale .btn-sm   { font-size: 1rem;    padding: 11px 20px; min-height: 46px; }
+.game-scale .btn      { font-size: 1.28rem; font-weight: 800; padding: 14px 30px; min-height: 50px; }
+.game-scale .btn-sm   { font-size: 1.1rem; font-weight: 800;    padding: 11px 20px; min-height: 46px; }
 .game-scale .btn-lg   { font-size: 1.3rem;  padding: 16px 38px; min-height: 56px; }
 
 /* Simulate station chrome */
-.game-scale .sim-instruction   { font-size: 1.14rem; }
+.game-scale .sim-instruction   { font-size: 1.35rem; }
 .game-scale .sim-title         { font-size: 1.75rem; }
 .game-scale .station-tab-label { font-size: 0.82rem; }
 .game-scale .station-tab-icon  { font-size: 1.45rem; }
@@ -1490,6 +1514,37 @@ body {
 /* Mascot speech bubble (shown alongside questions during Play) */
 .game-scale .mascot        { font-size: 2.7rem; }
 .game-scale .speech-bubble { font-size: 1.04rem; max-width: 300px; }
+
+/* Custom animations and components */
+@keyframes btnGlowPulse {
+  0%, 100% {
+    box-shadow: 0 0 0px rgba(255,193,7,0);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(255,193,7,0.7);
+  }
+}
+.btn-glow-pulse {
+  animation: btnGlowPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes tabPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255,193,7,0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255,193,7,0.22);
+  }
+}
+
+.station-done-tick {
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #00e676;
+  background: rgba(0,230,118,0.15);
+  border-radius: 50%;
+  padding: 1px 4px;
+}
 
 @media (max-width: 480px) {
   .game-scale .option-btn { font-size: 1.05rem; padding: 14px 8px; min-height: 52px; }
