@@ -21,7 +21,6 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function fmtPercent(p) { return `${p}%`; }
 function fmtDecimal(d) { return `${d}`; }
 
-// ── Core rounding helper ──
 function roundToNearest(n, place) {
   return Math.round(n / place) * place;
 }
@@ -47,8 +46,6 @@ function genQuantity(diff, step) {
 }
 
 // ── Distractor generators ──────────────────────────────────────────────────
-
-// Percent options — every option is itself a "clean" multiple of `step`.
 function generatePercentOptions(correct, step, min = 0, max = 100) {
   const opts = new Set([correct]);
   const multipliers = shuffleArray([1, -1, 2, -2, 3, -3]);
@@ -57,14 +54,15 @@ function generatePercentOptions(correct, step, min = 0, max = 100) {
     const c = correct + m * step;
     if (c >= min && c <= max) opts.add(c);
   }
+  let fallback = step;
   while (opts.size < 4) {
-    const c = Math.min(max, Math.max(min, correct + randInt(-4, 4) * step));
+    const c = (correct + fallback) <= max ? correct + fallback : Math.max(min, correct - fallback);
     opts.add(c);
+    fallback += step;
   }
   return shuffleArray([...opts]).map(fmtPercent);
 }
 
-// Generic count/quantity distractors (exact whole-number answers).
 function generateCountDistractors(correct, min, max) {
   const magnitude = correct >= 100 ? 10 : correct >= 20 ? 5 : 1;
   const offsets = shuffleArray([1, 2, 3, -1, -2, -3, 5, -5].map(o => o * magnitude));
@@ -74,11 +72,15 @@ function generateCountDistractors(correct, min, max) {
     const c = correct + off;
     if (c >= min && c <= max && c >= 0) opts.add(c);
   }
-  while (opts.size < 4) opts.add(Math.max(0, randInt(min, Math.max(max, correct + magnitude * 4))));
+  let step = magnitude;
+  while (opts.size < 4) {
+    const candidate = correct + step;
+    opts.add(candidate);
+    step += magnitude;
+  }
   return shuffleArray([...opts]);
 }
 
-// Decimal options — every option is a clean multiple of `step`/100.
 function generateDecimalOptions(correctPercent, step) {
   const opts = new Set([correctPercent]);
   const multipliers = shuffleArray([1, -1, 2, -2, 3, -3]);
@@ -87,38 +89,34 @@ function generateDecimalOptions(correctPercent, step) {
     const c = correctPercent + m * step;
     if (c >= 1 && c <= 99) opts.add(c);
   }
+  let delta = step;
   while (opts.size < 4) {
-    const c = Math.min(99, Math.max(1, correctPercent + randInt(-4, 4) * step));
+    const c = correctPercent + delta <= 99 ? correctPercent + delta : Math.max(1, correctPercent - delta);
     opts.add(c);
+    delta += step;
   }
   return shuffleArray([...opts]).map(p => fmtDecimal(p / 100));
 }
 
-// "Which decimal equals this percent?" — distractors are the classic
-// decimal-point-shift misconceptions grade 5 students make.
 function buildDecimalMisconceptionOptions(percent) {
   const correct = percent / 100;
   const opts = new Set([correct]);
-  const shiftedOnce = Math.round((percent / 10) * 100) / 100;      // moved 1 place instead of 2
-  const shiftedThrice = percent / 1000;                            // moved 3 places instead of 2
-  const notShifted = percent;                                      // forgot to shift at all
+  const shiftedOnce = Math.round((percent / 10) * 100) / 100;
+  const shiftedThrice = Math.round((percent / 1000) * 10000) / 10000;
+  const notShifted = percent;
   for (const c of [shiftedOnce, shiftedThrice, notShifted]) {
-    if (opts.size >= 4 && !opts.has(c)) continue;
+    if (opts.size >= 4) break;
     if (c !== correct) opts.add(c);
   }
   let guard = 1;
-  while (opts.size < 4) { opts.add(correct + guard * 0.11); guard++; }
-  const optsArr = [...opts].slice(0, 4);
-  if (!optsArr.includes(correct)) optsArr[0] = correct;
-  return { correct, options: shuffleArray(optsArr).map(fmtDecimal) };
+  while (opts.size < 4) {
+    const fallback = Math.round((correct + guard * 0.1) * 100) / 100;
+    if (fallback !== correct) opts.add(fallback);
+    guard++;
+  }
+  return { correct, options: shuffleArray([...opts].slice(0, 4)).map(fmtDecimal) };
 }
 
-// Bracket-string distractors — "which pair of percentages" match type.
-// Builds the full set of `step`-sized brackets that tile 0–100 (step is
-// always a clean divisor of 100 — 10 or 25 — so this always includes the
-// correct bracket) and samples 3 distinct distractors from the rest.
-// This is deterministic and provably terminates, unlike a clamp-and-retry
-// loop which can stall forever once the clamped value saturates.
 function generateBracketOptions(lower, upper, step) {
   const correct = `${lower}-${upper}`;
   const all = [];
@@ -126,26 +124,19 @@ function generateBracketOptions(lower, upper, step) {
     all.push(`${lo}-${Math.min(100, lo + step)}`);
   }
   const others = shuffleArray(all.filter((b) => b !== correct));
-  const opts = [correct, ...others.slice(0, 3)];
-  return shuffleArray(opts);
+  return shuffleArray([correct, ...others.slice(0, 3)]);
 }
 
-// ── World-themed word-problem flavour text ──────────────────────────────────
 const names = ['Maya', 'Leo', 'Zoe', 'Kabir', 'Priya', 'Sam', 'Aisha', 'Noah', 'Ivy', 'Omar'];
 const femaleNames = ['Maya', 'Priya', 'Aisha', 'Ivy', 'Zoe'];
 function possessive(name) { return femaleNames.includes(name) ? 'her' : 'his'; }
 
-// Returns the world-specific noun/emoji for the flavour text of a question,
-// so every world's word problems are always about that world's own theme
-// (e.g. Candy Carnival questions are always about candies).
 function worldContext(worldId) {
   const w = WORLDS[worldId % WORLDS.length];
   return { noun: w.noun, itemEmoji: w.itemEmoji, worldName: w.name };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q1: Conversion bond — find the missing decimal or percent
-// ═══════════════════════════════════════════════════════════════════
 function genQ1(id, diff, worldId) {
   const { percent, decimal, step } = genPercent(diff);
   const missing = pick(['decimal', 'percent']);
@@ -156,24 +147,18 @@ function genQ1(id, diff, worldId) {
     questionText: `Complete the conversion bond — find the missing value!`,
     visual: 'diagram',
     hint1: `To go from a decimal to a percent, multiply by 100. To go back, divide by 100.`,
-    hint2: missing === 'percent'
-      ? `${decimal} × 100 = ?`
-      : `${percent} ÷ 100 = ?`,
+    hint2: missing === 'percent' ? `${decimal} × 100 = ?` : `${percent} ÷ 100 = ?`,
     explanation: `${decimal} is the same amount as ${percent}%, because ${decimal} × 100 = ${percent}.`,
     options: missing === 'percent' ? generatePercentOptions(percent, step) : generateDecimalOptions(percent, step),
     correctAnswer: missing === 'percent' ? fmtPercent(percent) : fmtDecimal(decimal),
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q2: Conversion sentence — fill in the blank
-// ═══════════════════════════════════════════════════════════════════
 function genQ2(id, diff, worldId) {
   const { percent, decimal, step } = genPercent(diff);
   const direction = Math.random() > 0.5 ? 'toPercent' : 'toDecimal';
-  const questionText = direction === 'toPercent'
-    ? `${decimal} = ___%`
-    : `${percent}% = ___`;
+  const questionText = direction === 'toPercent' ? `${decimal} = ___%` : `${percent}% = ___`;
   return {
     id, type: 'conversion_sentence_blank', world: worldId, difficulty: diff,
     percent, decimal, step,
@@ -188,9 +173,7 @@ function genQ2(id, diff, worldId) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q3: Round to the nearest ten percent — number line
-// ═══════════════════════════════════════════════════════════════════
 function genQ3(id, diff, worldId) {
   const raw = diff === 1 ? randInt(11, 89) : diff === 2 ? randInt(3, 97) : randInt(1, 99);
   const place = 10;
@@ -206,15 +189,13 @@ function genQ3(id, diff, worldId) {
     numberlineSuffix: '%',
     hint1: `${raw}% is between ${lower}% and ${upper}%.`,
     hint2: `Which is ${raw}% closer to — ${lower}% or ${upper}%?`,
-    explanation: `${raw}% is closer to ${rounded}%, so it rounds to ${rounded}%. As a decimal, ${raw}% is about ${(rounded / 100)}.`,
+    explanation: `${raw}% is closer to ${rounded}%, so it rounds to ${rounded}%. As a decimal, ${raw}% is about ${rounded / 100}.`,
     options: generatePercentOptions(rounded, place, 0, 100),
     correctAnswer: fmtPercent(rounded),
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q4: World word problem — decimal share of a themed quantity → percent
-// ═══════════════════════════════════════════════════════════════════
 function genQ4(id, diff, worldId) {
   const { percent, decimal, step } = genPercent(diff);
   const name = pick(names);
@@ -234,9 +215,7 @@ function genQ4(id, diff, worldId) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q5: Convert then apply — decimal → percent, then percent OF a quantity
-// ═══════════════════════════════════════════════════════════════════
 function genQ5(id, diff, worldId) {
   const { percent, decimal, step } = genPercent(diff);
   const total = genQuantity(diff, step);
@@ -248,8 +227,8 @@ function genQ5(id, diff, worldId) {
     id, type: 'convert_then_apply', world: worldId, difficulty: diff,
     percent, decimal, step, total, exact, itemEmoji, characterName: name, objectName: noun,
     missingSlot: 'exact',
-    questionText: `First, ${decimal} written as a percent is ${percent}%. Now find ${percent}% of ${name}'s ${total} ${noun}: ${percent}% of ${total} = ___`,
-    visual: 'sentence',
+    questionText: `${decimal} equals ${percent}%. Now find ${percent}% of ${name}'s ${total} ${noun}: ${percent}% of ${total} = ___`,
+    visual: 'none',
     hint1: `${percent}% means ${percent} out of every 100.`,
     hint2: `${percent}% of ${total} = (${percent} ÷ 100) × ${total}.`,
     explanation: `${percent}% of ${total} = ${exact}. That's how many of ${possessive(name)} ${noun} are special.`,
@@ -258,14 +237,24 @@ function genQ5(id, diff, worldId) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q6: True / False — is the decimal-percent pair equivalent?
-// ═══════════════════════════════════════════════════════════════════
+// Guarantees shownPercent !== percent whenever isTrue === false (even at 1% or 99%)
 function genQ6(id, diff, worldId) {
   const { percent, decimal, step } = genPercent(diff);
   const isTrue = Math.random() > 0.5;
-  const offset = (Math.random() > 0.5 ? 1 : -1) * step * (Math.random() > 0.5 ? 1 : 2);
-  const shownPercent = isTrue ? percent : Math.min(99, Math.max(1, percent + offset));
+  let shownPercent = percent;
+  if (!isTrue) {
+    const dir = percent + step <= 99 ? 1 : -1;
+    const mag = Math.random() > 0.5 ? 1 : 2;
+    let candidate = percent + dir * step * mag;
+    if (candidate < 1 || candidate > 99 || candidate === percent) {
+      candidate = percent - dir * step;
+    }
+    if (candidate < 1 || candidate > 99 || candidate === percent) {
+      candidate = percent === 1 ? 10 : percent === 99 ? 90 : percent + 1;
+    }
+    shownPercent = candidate;
+  }
   return {
     id, type: 'true_false_equivalence', world: worldId, difficulty: diff,
     percent, decimal, step, shownPercent,
@@ -280,12 +269,10 @@ function genQ6(id, diff, worldId) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q7: Bracket match — which pair of percentages does the value fall between?
-// ═══════════════════════════════════════════════════════════════════
 function genQ7(id, diff, worldId) {
   const step = diff === 1 ? 25 : 10;
-  const raw = diff === 1 ? randInt(3, 97) : diff === 2 ? randInt(3, 97) : randInt(1, 99);
+  const raw = randInt(1, 99);
   const lower = Math.floor(raw / step) * step;
   const upper = Math.min(100, lower + step);
   return {
@@ -303,9 +290,7 @@ function genQ7(id, diff, worldId) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
 // Q8: Find the original decimal (reverse conversion, misconception-aware)
-// ═══════════════════════════════════════════════════════════════════
 function genQ8(id, diff, worldId) {
   const { percent } = genPercent(diff);
   const { correct, options } = buildDecimalMisconceptionOptions(percent);
@@ -323,9 +308,7 @@ function genQ8(id, diff, worldId) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// Q9: Percent of a larger quantity (extension)
-// ═══════════════════════════════════════════════════════════════════
+// Q9: Percent of a larger quantity
 function genQ9(id, diff, worldId) {
   const { percent, decimal, step } = genPercent(diff);
   const total = genQuantity(diff, step) * (diff === 3 ? 2 : 1);
@@ -337,7 +320,7 @@ function genQ9(id, diff, worldId) {
     percent, decimal, total, exact, itemEmoji, objectName: noun,
     missingSlot: 'exact',
     questionText: `${WORLDS[worldId % WORLDS.length].name} has ${total} ${noun} in total. ${percent}% of them are ${itemEmoji}. How many ${noun} is that?`,
-    visual: 'sentence',
+    visual: 'none',
     hint1: `${percent}% means ${decimal} as a decimal.`,
     hint2: `${decimal} × ${total} = ?`,
     explanation: `${percent}% of ${total} = ${decimal} × ${total} = ${exact} ${noun}.`,
@@ -346,69 +329,77 @@ function genQ9(id, diff, worldId) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// Q10: The ×100 / ÷100 operation itself
-// ═══════════════════════════════════════════════════════════════════
+// Q10: The ×100 / ÷100 operation itself with Grade 5 place-value distractors
 function genQ10(id, diff, worldId) {
   const { percent, decimal } = genPercent(diff);
   const toPercent = Math.random() > 0.5;
-  const questionText = toPercent
-    ? `${decimal} × 100 = ___`
-    : `${percent} ÷ 100 = ___`;
+  const questionText = toPercent ? `${decimal} × 100 = ___` : `${percent} ÷ 100 = ___`;
   const correct = toPercent ? percent : decimal;
+
+  let options;
+  if (toPercent) {
+    const opts = new Set([`${percent}`]);
+    const placeShiftCandidates = [
+      `${Math.round(decimal * 10 * 100) / 100}`,
+      `${Math.round(decimal * 1000)}`,
+      `${decimal}`,
+      `${Math.min(100, percent + 10)}`,
+      `${Math.max(1, percent - 10)}`,
+    ];
+    for (const c of placeShiftCandidates) {
+      if (opts.size >= 4) break;
+      opts.add(c);
+    }
+    let guard = 1;
+    while (opts.size < 4) { opts.add(`${percent + guard}`); guard++; }
+    options = shuffleArray([...opts].slice(0, 4));
+  } else {
+    options = buildDecimalMisconceptionOptions(percent).options;
+  }
+
   return {
     id, type: 'find_missing_operation', world: worldId, difficulty: diff,
     percent, decimal,
     missingSlot: 'none',
     questionText,
     visual: 'sentence',
-    hint1: toPercent ? `Multiplying by 100 shifts the decimal point two places right.` : `Dividing by 100 shifts the decimal point two places left.`,
+    hint1: toPercent
+      ? `Multiplying by 100 shifts the decimal point two places right.`
+      : `Dividing by 100 shifts the decimal point two places left.`,
     hint2: toPercent ? `${decimal} × 100 = ?` : `${percent} ÷ 100 = ?`,
-    explanation: toPercent
-      ? `${decimal} × 100 = ${percent}.`
-      : `${percent} ÷ 100 = ${decimal}.`,
-    // NOTE: toPercent's blank is a bare number ("0.8 × 100 = 80"), not a
-    // percent-suffixed string, so strip the "%" that generatePercentOptions
-    // normally adds — correctAnswer must match the option strings exactly.
-    options: toPercent
-      ? generatePercentOptions(percent, 1, 0, 100).map((o) => o.replace('%', ''))
-      : generateDecimalOptions(percent, 1),
+    explanation: toPercent ? `${decimal} × 100 = ${percent}.` : `${percent} ÷ 100 = ${decimal}.`,
+    options,
     correctAnswer: toPercent ? `${correct}` : fmtDecimal(correct),
   };
 }
 
 const DISTRIBUTION = [
-  ['decimal_percent_bond',    genQ1,  [5, 3, 2]],
-  ['conversion_sentence_blank', genQ2, [4, 4, 2]],
-  ['round_percent_line',      genQ3,  [5, 3, 2]],
-  ['world_word_problem',      genQ4,  [3, 4, 3]],
-  ['convert_then_apply',      genQ5,  [4, 3, 3]],
-  ['true_false_equivalence',  genQ6,  [5, 3, 2]],
-  ['bracket_match',           genQ7,  [4, 4, 2]],
-  ['find_original_decimal',   genQ8,  [3, 4, 3]],
-  ['percent_of_quantity',     genQ9,  [3, 4, 3]],
-  ['find_missing_operation',  genQ10, [3, 4, 3]],
+  ['decimal_percent_bond',      genQ1,  [5, 3, 2]],
+  ['conversion_sentence_blank', genQ2,  [4, 4, 2]],
+  ['round_percent_line',        genQ3,  [5, 3, 2]],
+  ['world_word_problem',        genQ4,  [3, 4, 3]],
+  ['convert_then_apply',        genQ5,  [4, 3, 3]],
+  ['true_false_equivalence',    genQ6,  [5, 3, 2]],
+  ['bracket_match',             genQ7,  [4, 4, 2]],
+  ['find_original_decimal',     genQ8,  [3, 4, 3]],
+  ['percent_of_quantity',       genQ9,  [3, 4, 3]],
+  ['find_missing_operation',    genQ10, [3, 4, 3]],
 ];
 
 export function generateSessionQuestions() {
   let all = [];
   let counter = 1;
-  // Generate 10 questions per world so every world's word problems can be
-  // generated with that exact world's id/context from the start.
   for (let w = 0; w < WORLDS.length; w++) {
     const perWorld = [];
-    for (const [type, genFn, [e, m, h]] of DISTRIBUTION) {
-      // Roughly 1 of each type per world (10 types × 10 worlds = 100).
-      const diffPool = [
-        ...Array(e).fill(1), ...Array(m).fill(2), ...Array(h).fill(3),
-      ];
-      const diff = pick(diffPool);
+    // Guarantee at least 6 easy/medium questions (diff <= 2) per world so Guided Mode never falls back
+    const worldDiffs = shuffleArray([1, 1, 1, 2, 2, 2, 2, 3, 3, pick([1, 2])]);
+    DISTRIBUTION.forEach(([type, genFn], idx) => {
+      const diff = worldDiffs[idx];
       perWorld.push(genFn(`${type}_${counter++}`, diff, w));
-    }
+    });
     all.push(...perWorld);
   }
-  all = shuffleArray(all);
-  return all;
+  return shuffleArray(all);
 }
 
 export const BADGE_TESTS = {
@@ -442,5 +433,5 @@ export function calcStars(correctCount, totalCount = 10) {
 }
 
 export function isWorldUnlocked() {
-  return true; // direct phase/world switching is allowed throughout
+  return true;
 }

@@ -1,159 +1,274 @@
 // src/features/simulate/simulations/RingTossMission.jsx
-// Interactive "shift the decimal point" mission — drag the slider to
-// multiply a ring-toss decimal score by 100, watch the point move live,
-// then tap the matching percent to lock in your answer.
-import React, { useState, useEffect } from 'react';
-import Button from '../../../components/Button.jsx';
-import { sounds } from '../../../utils/audio.js';
+// Station A (Aligned with Story Section A: Maya & Leo's Fun Fair Ring Toss Booth)
+import React, { useState } from 'react';
+import prizeShelfImg from '../../../assets/sim/sim_a_prizes.jpg';
+import { playClickSound, playCorrectChime, sounds, narrate } from '../../../utils/audio.js';
 
-const ROUNDS = 3;
-
-const FLAVOUR = [
-  { attempts: 10, hits: 3 },
-  { attempts: 10, hits: 7 },
-  { attempts: 20, hits: 9 },
+const ROUNDS = [
+  {
+    id: 0,
+    player: 'Maya',
+    hits: 15,
+    total: 20,
+    decimalStr: '0.75',
+    step1Str: '7.5',
+    percent: 75,
+    targetPrizeId: 'trophy',
+    storyNote: 'Maya landed 15 out of 20 rings (15 ÷ 20 = 0.75).',
+  },
+  {
+    id: 1,
+    player: 'Leo',
+    hits: 9,
+    total: 20,
+    decimalStr: '0.45',
+    step1Str: '4.5',
+    percent: 45,
+    targetPrizeId: 'bear',
+    storyNote: 'Leo landed 9 out of 20 rings (9 ÷ 20 = 0.45).',
+  },
+  {
+    id: 2,
+    player: 'Zoe',
+    hits: 18,
+    total: 20,
+    decimalStr: '0.90',
+    step1Str: '9.0',
+    percent: 90,
+    targetPrizeId: 'star',
+    storyNote: 'Zoe landed 18 out of 20 rings (18 ÷ 20 = 0.90).',
+  },
 ];
 
-function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+const PRIZE_QUADRANTS = [
+  { id: 'cap',    name: 'Carnival Cap',    tierPercent: 25 },
+  { id: 'bear',   name: 'Teddy Bear',      tierPercent: 45 },
+  { id: 'star',   name: 'Star Plush',      tierPercent: 90 },
+  { id: 'trophy', name: 'Champion Trophy', tierPercent: 75 },
+];
 
-function genRound(i) {
-  const f = FLAVOUR[i % FLAVOUR.length];
-  const percent = Math.round((f.hits / f.attempts) * 100);
-  const decimal = f.hits / f.attempts;
-  return { attempts: f.attempts, hits: f.hits, decimal, percent };
-}
+export default function RingTossMission({ onComplete, audioEnabled = true }) {
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [shiftStep, setShiftStep] = useState(0);
+  const [pickedPrize, setPickedPrize] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
 
-function genOptions(percent) {
-  const opts = new Set([percent]);
-  const offsets = [10, -10, 20, -20, 5, -5];
-  for (const off of offsets) {
-    if (opts.size >= 4) break;
-    const c = percent + off;
-    if (c >= 0 && c <= 100) opts.add(c);
-  }
-  while (opts.size < 4) opts.add(Math.max(0, percent + randInt(-30, 30)));
-  return [...opts].sort(() => Math.random() - 0.5);
-}
+  const round = ROUNDS[roundIdx];
+  const unlocked = shiftStep === 2;
+  const shiftLabels = [round.decimalStr, round.step1Str, `${round.percent}%`];
+  const shiftOps = ['× 1 (Original Decimal)', '× 10 (1 place right)', '× 100 (2 places right)'];
 
-// Displays the value at each shift stage: 0 = original decimal,
-// 1 = shifted one place, 2 = shifted two places (the percent).
-function displaysFor(decimal) {
-  const stage0 = decimal < 1 ? decimal.toFixed(2).replace(/0$/, '') : `${decimal}`;
-  const stage1 = (decimal * 10).toFixed(1).replace(/\.0$/, '.0');
-  const stage2 = Math.round(decimal * 100);
-  return [stage0, stage1, `${stage2}`];
-}
-
-export default function RingTossMission({ onComplete }) {
-  const [round, setRound]         = useState(0);
-  const [setup, setSetup]         = useState(null);
-  const [shift, setShift]         = useState(0);
-  const [options, setOptions]     = useState([]);
-  const [selected, setSelected]   = useState(null);
-  const [confirmed, setConfirmed] = useState(false);
-  const [score, setScore]         = useState(0);
-
-  const newRound = (i) => {
-    const s = genRound(i);
-    setSetup(s); setShift(0); setSelected(null); setConfirmed(false);
-    setOptions(genOptions(s.percent));
+  const handleShift = (step) => {
+    playClickSound();
+    setShiftStep(step);
   };
-  useEffect(() => { newRound(0); }, []);
-  if (!setup) return null;
 
-  const displays = displaysFor(setup.decimal);
-  const unlocked = shift >= 2;
-  const isCorrect = selected === setup.percent;
+  const handleSelectPrize = (prize) => {
+    if (!unlocked || feedback?.ok) return;
+    playClickSound();
+    setPickedPrize(prize.id);
 
-  const handleShift = (e) => {
-    const v = Number(e.target.value);
-    if (v !== shift) sounds.click();
-    setShift(v);
+    if (prize.id === round.targetPrizeId) {
+      playCorrectChime();
+      setScore((s) => s + 1);
+      setFeedback({
+        ok: true,
+        msg: `Spot on! ${round.decimalStr} × 100 = ${round.percent}%, so ${round.player} wins the ${prize.name}!`,
+      });
+      if (audioEnabled) {
+        narrate(`Spot on! ${round.decimalStr} times 100 equals ${round.percent} percent!`, true);
+      }
+    } else {
+      sounds.wrong();
+      setFeedback({
+        ok: false,
+        msg: `The ${prize.name} needs ${prize.tierPercent}%. Remember: ${round.decimalStr} × 100 = ${round.percent}%!`,
+      });
+    }
   };
-  const handleConfirm = () => {
-    if (!selected || confirmed) return;
-    setConfirmed(true);
-    if (isCorrect) { sounds.correct(); setScore(s => s + 1); } else { sounds.wrong(); }
-  };
+
   const handleNext = () => {
-    const next = round + 1;
-    if (next >= ROUNDS) { onComplete?.(score); return; }
-    setRound(next); newRound(next);
+    playClickSound();
+    if (roundIdx < ROUNDS.length - 1) {
+      setRoundIdx((r) => r + 1);
+      setShiftStep(0);
+      setPickedPrize(null);
+      setFeedback(null);
+    } else {
+      setFinished(true);
+      onComplete?.(score);
+    }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', flex: 1, minHeight: 0 }}>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6,
-        fontSize: '0.78rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-display)', fontWeight: 700 }}>
-        <span>Round {round + 1} / {ROUNDS}</span>
-        <span>Score: {score}/{round}</span>
-      </div>
-
-      <p className="sim-instruction">
-        🎯 Maya landed {setup.hits} out of {setup.attempts} ring tosses — that's {displays[0]} as a decimal.
-        {unlocked ? ' Now pick the matching percent!' : ' Drag the slider to multiply by 100!'}
-      </p>
-
-      {/* Decimal-shift readout */}
-      <div className="shift-readout">{displays[shift]}{shift === 2 ? '%' : ''}</div>
-
-      {/* Hint strip */}
-      <div style={{ fontSize: '0.9rem', fontWeight: 800, textAlign: 'center', marginBottom: '6px', color: 'var(--gold)' }}>
-        🎯 Drag all the way to ×100 to find the percent!
-      </div>
-
-      {/* Shift slider */}
-      <div className="shift-track-wrap">
-        <input
-          type="range" min={0} max={2} step={1} value={shift}
-          onChange={handleShift}
-          className="shift-slider"
-          aria-label="Shift the decimal point by multiplying by 100"
-        />
-        <div className="shift-track-labels">
-          <span>×1</span><span>×10</span><span>×100</span>
+    <div className="w-full h-full flex flex-col justify-between gap-2 text-white select-none overflow-hidden">
+      {/* Top Round & Score Strip */}
+      <div className="bg-[#120728]/95 border border-purple-400/30 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2">
+          <span className="text-xl">🎯</span>
+          <span className="font-display font-black text-sm sm:text-base md:text-lg text-cyan-300">
+            {round.storyNote}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs sm:text-sm font-mono font-black text-amber-300 bg-amber-400/15 px-3 py-0.5 rounded-full border border-amber-400/40">
+            Round {roundIdx + 1} / {ROUNDS.length}
+          </span>
+          <span className="text-xs sm:text-sm font-mono font-black text-emerald-300 bg-emerald-400/15 px-3 py-0.5 rounded-full border border-emerald-400/40">
+            Hits: {round.hits}/{round.total}
+          </span>
         </div>
       </div>
 
-      {unlocked && (
-        <div className="options-grid" style={{ marginTop: 10 }}>
-          {options.map(opt => {
-            let cls = 'option-btn';
-            if (confirmed) {
-              if (opt === setup.percent) cls += ' correct';
-              else if (opt === selected) cls += ' wrong';
-              else cls += ' disabled';
-            } else if (selected === opt) cls += ' selected';
-            return (
-              <button key={opt} className={cls} onClick={() => !confirmed && setSelected(opt)}>
-                {opt}%
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <div style={{ marginTop: 16, paddingTop: 0, flexShrink: 0 }}>
-        {unlocked && !confirmed && (
-          <Button variant="primary" size="sm" onClick={handleConfirm} disabled={!selected} style={{ width: '100%' }}>
-            Check Answer ✓
-          </Button>
-        )}
-        {confirmed && (
-          <>
-            <div style={{
-              padding: '8px 14px', borderRadius: 'var(--radius-md)', marginBottom: 8,
-              background: isCorrect ? 'rgba(0,230,118,0.12)' : 'rgba(255,82,82,0.12)',
-              border: `1px solid ${isCorrect ? 'rgba(0,230,118,0.4)' : 'rgba(255,82,82,0.4)'}`,
-              fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.88rem', textAlign: 'center',
-            }}>
-              {isCorrect ? '🎉 Correct! Multiplying by 100 gives the percent!' : `❌ Answer: ${setup.percent}%`}
+      {/* Main 2-Column Interactive Workbench */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 flex-1 min-h-0 overflow-hidden">
+        {/* Left: Peg Board + Decimal Shifter Controls */}
+        <div className="md:col-span-6 bg-[#120728]/95 border border-purple-400/30 rounded-2xl p-3 flex flex-col justify-between gap-2 overflow-hidden">
+          <div className="bg-[#0b041c] border border-white/15 rounded-xl p-2.5 shrink-0">
+            <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-200 mb-1.5">
+              <span>🎯 Ring Board ({round.hits}/{round.total} pegs)</span>
+              <span className="font-mono text-amber-300 font-black">{round.hits}/{round.total} = {round.decimalStr}</span>
             </div>
-            <Button variant="primary" size="sm" onClick={handleNext} style={{ width: '100%' }}>
-              {round + 1 >= ROUNDS ? 'Finish ⭐' : 'Next Round →'}
-            </Button>
+            <div className="grid grid-cols-10 gap-1">
+              {Array.from({ length: round.total }, (_, i) => {
+                const hit = i < round.hits;
+                return (
+                  <div
+                    key={i}
+                    className={`h-5 sm:h-6 rounded-md flex items-center justify-center text-xs font-black border ${
+                      hit
+                        ? 'bg-amber-400/25 border-amber-400 text-amber-300 shadow-[0_0_6px_rgba(250,204,21,0.35)]'
+                        : 'bg-white/5 border-white/10 text-slate-500'
+                    }`}
+                  >
+                    {hit ? '⭕' : '·'}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="bg-[#0b041c] border border-cyan-400/30 rounded-xl p-3 flex flex-col justify-between flex-1 min-h-0">
+            <span className="font-display font-black text-xs sm:text-sm text-amber-300 uppercase tracking-wide">
+              Step 1: Shift the Decimal Point (× 100)
+            </span>
+
+            <div className="flex flex-col items-center justify-center my-1">
+              <div className="font-display font-black text-4xl sm:text-5xl text-amber-300 tracking-wider bg-[#1a0d3c] border-2 border-amber-400/50 rounded-2xl px-7 py-1.5 shadow-lg">
+                {shiftLabels[shiftStep]}
+              </div>
+              <span className="text-xs sm:text-sm font-bold text-cyan-300 mt-1">
+                {shiftOps[shiftStep]}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { step: 0, label: '× 1',   sub: round.decimalStr },
+                { step: 1, label: '× 10',  sub: round.step1Str },
+                { step: 2, label: '× 100', sub: `${round.percent}%` },
+              ].map((btn) => (
+                <button
+                  key={btn.step}
+                  onClick={() => handleShift(btn.step)}
+                  className={`py-2 px-2 rounded-xl border-2 font-display font-black text-sm sm:text-base transition cursor-pointer flex flex-col items-center ${
+                    shiftStep === btn.step
+                      ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200 shadow-md'
+                      : 'bg-white/5 hover:bg-white/10 border-white/15 text-slate-300'
+                  }`}
+                >
+                  <span>{btn.label}</span>
+                  <span className="text-xs sm:text-sm font-mono opacity-90">{btn.sub}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Interactive 2x2 Prize Shelf Image */}
+        <div className="md:col-span-6 bg-[#120728]/95 border border-purple-400/30 rounded-2xl p-3 flex flex-col justify-between gap-2 overflow-hidden">
+          <div className="flex items-center justify-between shrink-0 gap-2">
+            <span className="font-display font-black text-xs sm:text-sm text-amber-300 uppercase tracking-wide">
+              Step 2: Tap Matching Prize
+            </span>
+            <span className={`text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full ${
+              unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-300'
+            }`}>
+              {unlocked ? '🔓 Unlocked' : '🔒 Tap ×100 first'}
+            </span>
+          </div>
+
+          <div className="relative w-full flex-1 min-h-[170px] rounded-2xl overflow-hidden border-2 border-amber-400/40 shadow-xl bg-[#140933]">
+            <img
+              src={prizeShelfImg}
+              alt="Fun Fair 2x2 Prize Shelf with Carnival Cap, Teddy Bear, Star Plush, and Champion Trophy"
+              className="w-full h-full object-cover select-none pointer-events-none"
+            />
+
+            <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
+              {PRIZE_QUADRANTS.map((prize) => {
+                const isPicked = pickedPrize === prize.id;
+                const isRight = prize.id === round.targetPrizeId;
+                return (
+                  <button
+                    key={prize.id}
+                    disabled={!unlocked || feedback?.ok}
+                    onClick={() => handleSelectPrize(prize)}
+                    aria-label={`Select ${prize.name} for ${prize.tierPercent} percent`}
+                    className={`relative flex flex-col justify-between p-2 transition-all cursor-pointer border ${
+                      !unlocked
+                        ? 'bg-black/45 border-white/10 cursor-not-allowed'
+                        : isPicked && isRight
+                        ? 'bg-emerald-500/25 border-2 border-emerald-400 shadow-[inset_0_0_24px_rgba(74,222,128,0.5)]'
+                        : isPicked && !isRight
+                        ? 'bg-rose-500/25 border-2 border-rose-400'
+                        : 'bg-transparent hover:bg-amber-400/15 border-transparent hover:border-amber-300/70'
+                    }`}
+                  >
+                    <span className="self-end bg-[#120728]/90 border border-amber-400/70 text-amber-300 font-display font-black text-sm sm:text-base px-3 py-0.5 rounded-full shadow">
+                      {prize.tierPercent}%
+                    </span>
+                    <span className="self-start bg-[#120728]/90 border border-white/25 text-white font-display font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg shadow">
+                      {prize.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Feedback / Next Bar */}
+      <div className="bg-[#120728]/95 border border-purple-400/30 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 shrink-0 min-h-[48px]">
+        {feedback ? (
+          <>
+            <span className={`text-sm sm:text-base font-extrabold ${feedback.ok ? 'text-emerald-300' : 'text-rose-300'}`}>
+              {feedback.ok ? '🎉 ' : '💡 '}
+              {feedback.msg}
+            </span>
+            {feedback.ok && !finished && (
+              <button
+                onClick={handleNext}
+                className="btn-gold font-display font-black text-sm sm:text-base py-1.5 px-5 rounded-full shrink-0"
+              >
+                {roundIdx < ROUNDS.length - 1 ? 'Next Player →' : 'Complete Station A ✓'}
+              </button>
+            )}
+            {finished && (
+              <span className="text-sm font-black text-emerald-300 bg-emerald-950/80 border border-emerald-400/50 px-3.5 py-1 rounded-full shrink-0">
+                ✅ Station A Complete!
+              </span>
+            )}
           </>
+        ) : (
+          <span className="text-sm sm:text-base text-slate-200 font-bold">
+            {unlocked
+              ? `Now tap the prize cubby labeled ${round.percent}% on the shelf!`
+              : `Click × 10 then × 100 on the left to convert ${round.decimalStr} into a percentage.`}
+          </span>
         )}
       </div>
     </div>

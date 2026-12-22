@@ -1,40 +1,51 @@
 // src/features/story/storyScripts/slides.js
-//
-// All 4 story slides for "Maya & Leo's Fun Fair Booth".
-// Slide images are imported from src/assets/story/ by StoryPhase.jsx;
-// see src/assets/story/README.md for the artwork spec.
+// Exactly 3 Sections (A, B, C) aligned 1-to-1 with Simulation Stations A, B, C
 
-export const STORY_SLIDES = [
+import storyAImg from '../../../assets/story/story_a.jpg';
+import storyBImg from '../../../assets/story/story_b.jpg';
+import storyCImg from '../../../assets/story/story_c.jpg';
+
+export const STORY_PANELS = [
   {
-    title: "Maya & Leo's Fun Fair Booth 🎯",
-    text: "Maya and Leo are running the Ring Toss booth at the school Fun Fair. Maya landed 18 rings out of 20 throws — that's 0.9 as a decimal. Before they update the leaderboard, Leo wonders... what percentage is that?",
-    highlight: "🤔  What percentage is 0.9?",
-    answer: null,
-    narrationIdx: 0,
-    img: '/assets/story/1.png'
+    panel: 1,
+    section: 'A',
+    badge: 'Section A · Ring Toss Booth',
+    title: "Maya & Leo's Fun Fair Ring Toss",
+    text: "Maya and Leo are running the Ring Toss booth at the school Fun Fair! Maya landed 15 out of 20 rings — that's 0.75 as a decimal. To hand out the right prize on the shelf, they need a percentage! Ollie the Owl shows the magic rule: multiply any decimal by 100 to shift the decimal point two places right. So 0.75 × 100 = 75%!",
+    highlight: "Decimal × 100 = Percent · Shift the decimal point 2 places RIGHT (0.75 → 75%)",
+    character: "Maya & Ollie",
+    characterEmoji: "🎯",
+    image: storyAImg,
+    imageBg: "#2d1b6b",
+    imageEmoji: "🎯",
+    bubble: "0.75 × 100 = 75%! Move the decimal point two places right to find our prize tier!"
   },
   {
-    title: "Multiply by 100! 🔵",
-    text: "Ollie the owl swooped in with a trick: to turn a decimal into a percent, multiply it by 100 — that just shifts the decimal point two places to the right! 0.9 × 100 = 90. So 0.9 is the same as 90%.",
-    highlight: "➕  0.9 × 100 = 90%",
-    answer: null,
-    narrationIdx: 1,
-    img: '/assets/story/2.png'
+    panel: 2,
+    section: 'B',
+    badge: 'Section B · Mall Discount Days',
+    title: "Mall Discount Days & Smart Shopping",
+    text: "After the Fun Fair, Maya and Leo visit Mall Discount Days! A pair of sporty sneakers is 30% off, and a space backpack is 25% off. To calculate how much money they save, they flip the rule around: divide the percent by 100 to shift the decimal point two places left! So 30% ÷ 100 = 0.30, and 25% ÷ 100 = 0.25!",
+    highlight: "Percent ÷ 100 = Decimal · Shift the decimal point 2 places LEFT (30% → 0.30)",
+    character: "Ollie the Owl",
+    characterEmoji: "🦉",
+    image: storyBImg,
+    imageBg: "#1a0f4e",
+    imageEmoji: "🛍️",
+    bubble: "30% ÷ 100 = 0.30! That means 30 cents saved on every dollar at the checkout!"
   },
   {
-    title: "The Conversion Secret 🧩",
-    text: "\"To change a decimal to a percent, multiply by 100. To change a percent back to a decimal, divide by 100!\" said Ollie. \"The digits stay the same — only the decimal point moves.\"",
-    highlight: "🧩  Decimal × 100 = Percent  |  Percent ÷ 100 = Decimal",
-    answer: "Remember: multiplying by 100 shifts the decimal point two places right. Dividing by 100 shifts it two places left!",
-    narrationIdx: 2,
-    img: '/assets/story/3.png'
-  },
-  {
-    title: "Let's Practice Together! 🚀",
-    text: "Maya and Leo updated the whole leaderboard using their new trick — no more guessing! \"Can we practice more conversions?\" they asked.",
-    highlight: "🚀  Decimals and Percentages — here we come!",
-    answer: null,
-    narrationIdx: 3,
-    img: '/assets/story/4.png'
-  },
+    panel: 3,
+    section: 'C',
+    badge: 'Section C · Bake & Lemonade Stand',
+    title: "The Bake & Lemonade Stand Ledger",
+    text: "On Sunday, Maya and Leo open a School Bake & Lemonade Stand to raise money for charity! Out of every dollar ($1.00 = 100%), 0.45 (45%) pays for fresh lemons and baking mix, and 0.25 (25%) covers cups and napkins. Using a 100-square grid, they see 1.00 − 0.70 = 0.30, so 30% goes straight into the charity jar!",
+    highlight: "Every whole is 1.00 = 100% · Parts add up: 0.45 (45%) + 0.25 (25%) + 0.30 (30%) = 100%",
+    character: "Leo",
+    characterEmoji: "🍋",
+    image: storyCImg,
+    imageBg: "#160b36",
+    imageEmoji: "🍋",
+    bubble: "When we shade 45% + 25% on our 100-grid, 30 squares (0.30 = 30%) remain for charity!"
+  }
 ];

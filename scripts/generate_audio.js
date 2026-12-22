@@ -1,10 +1,6 @@
 // scripts/generate_audio.js
-//
-// Pre-generates all known narration phrases as .mp3 files into
-// public/assets/audio/ and writes src/utils/audioMap.js.
-//
-// Usage: npm run generate-audio
-// Requires: VITE_ELEVENLABS_API_KEY in .env.local
+// Pre-generates all narration phrases with Alice's ElevenLabs voice (Xb7hH8MSUJpSbSDYk0k2)
+// into public/assets/audio/ and writes src/utils/audioMap.js.
 
 import fs from 'fs';
 import path from 'path';
@@ -12,7 +8,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// ── Load .env.local ────────────────────────────────────────────────────────
 function loadEnv() {
   const envPath = path.join(__dirname, '..', '.env.local');
   if (!fs.existsSync(envPath)) return;
@@ -28,11 +23,11 @@ loadEnv();
 
 const API_KEY = process.env.VITE_ELEVENLABS_API_KEY;
 if (!API_KEY) {
-  console.error('❌  VITE_ELEVENLABS_API_KEY not set in .env.local');
+  console.error('❌  VITE_ELEVENLABS_API_KEY not set in .env.local or environment');
   process.exit(1);
 }
 
-const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2';
+const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2'; // Alice
 const VOICE_MODEL = 'eleven_multilingual_v2';
 const AUDIO_DIR = path.join(__dirname, '..', 'public', 'assets', 'audio');
 const MAP_PATH  = path.join(__dirname, '..', 'src', 'utils', 'audioMap.js');
@@ -47,16 +42,8 @@ const VOICE_SETTINGS = {
   instruction:   { stability: 0.65, similarity_boost: 0.80, style: 0.30 },
 };
 
-// ── Phrases to pre-generate ────────────────────────────────────────────────
-// Every string here must exactly match the text passed to playNarration()
-// in src/utils/narration.js, so audioMap.js lookups succeed at runtime.
-// Generated from the segments actually fired by the app — keep this in
-// sync whenever narration.js changes. Note: narrated text spells out
-// "percent" in full (never uses the "%" symbol) so the TTS voice never has
-// to guess how to pronounce an abbreviation.
 const phrases = [
-  // WONDER — narrated text is built from each WONDER_QUESTIONS entry
-  // (question + subtext), so it always matches the on-screen card exactly.
+  // 0..9: WONDER (matches existing files 0..9)
   { text: "Hmm, I wonder! If you land 0.75 of your ring tosses, what percentage is that?", style: 'encouragement' },
   { text: "Multiplying a decimal by 100 turns it into a percent!", style: 'thinking' },
   { text: "Hmm, I wonder! A jacket is on sale for 30% off. What decimal is that?", style: 'encouragement' },
@@ -67,25 +54,58 @@ const phrases = [
   { text: "First find the percent eaten, then think about the rest!", style: 'thinking' },
   { text: "Hmm, I wonder! What happens to the decimal point when you change a decimal into a percent?", style: 'encouragement' },
   { text: "That's exactly the trick you're about to learn!", style: 'thinking' },
-  // STORY — Maya & Leo's Fun Fair Booth
+
+  // 10..13: Legacy story indices preserved in repo
   { text: "Maya and Leo are running the Ring Toss booth at the school Fun Fair. Maya landed 18 rings out of 20 throws — that's 0.9 as a decimal. Before they update the leaderboard, Leo wonders... what percentage is that?", style: 'statement' },
   { text: "Ollie the owl swooped in with a trick: to turn a decimal into a percent, multiply it by 100 — that just shifts the decimal point two places to the right! 0.9 times 100 equals 90. So 0.9 is the same as 90 percent.", style: 'statement' },
   { text: "To change a decimal to a percent, multiply by 100. To change a percent back to a decimal, divide by 100! The digits stay the same — only the decimal point moves.", style: 'statement' },
   { text: "Maya and Leo updated the whole leaderboard using their new trick — no more guessing! Decimals and percentages — here we come! Your turn now!", style: 'celebration' },
-  // SIMULATE
+
+  // 14..16: SIMULATE stations (matches existing files 14..16)
   { text: "Mission one — Ring Toss Challenge! Watch the decimal point shift as you multiply by 100, then pick the matching percent. Let's go!", style: 'statement' },
   { text: "Mission two — Shopping Spree! Match each discount decimal to its percent, then find the sale price. You've got this!", style: 'statement' },
   { text: "Final mission — Lemonade Stand! Read the profit bar and choose the percent that matches the decimal shown. Let's finish strong!", style: 'statement' },
-  // PRACTICE — Boss Battle
+
+  // 17..18: PLAY Boss Battle (matches existing files 17..18)
   { text: "The Boss Battle begins! Answer the questions correctly to defeat the boss and claim your Conversion Master trophy!", style: 'emphasis' },
   { text: "You defeated the boss! The Golden Conversion Trophy is yours!", style: 'celebration' },
-  // INTRO / reserved — not currently narrated on-screen, but pre-generated
-  // for future use (e.g. if IntroScreen narration is wired in later).
+
+  // 19: INTRO (matches existing file 19)
   { text: "Let's explore decimals and percentages together!", style: 'encouragement' },
+
+  // 20..22: STORY Sections A, B, C
+  { text: "Section A: Maya and Leo are running the Ring Toss booth at the school Fun Fair. Maya landed 15 rings out of 20 throws — that's 0.75 as a decimal. Multiply by 100 to shift the decimal point two places right and get 75 percent!", style: 'statement' },
+  { text: "Section B: At Mall Discount Days, a backpack is 30 percent off and sneakers are 25 percent off. Divide any percent by 100 to shift the decimal point two places left — so 30 percent becomes 0.30!", style: 'statement' },
+  { text: "Section C: At the School Lemonade and Bake Stand, every dollar splits into costs and profit. Together, 0.45 plus 0.25 plus 0.30 equals 1.00, which is 100 percent of the whole tray!", style: 'statement' },
+
+  // 23..31: SIMULATE station feedback
+  { text: "Spot on! 0.75 times 100 equals 75 percent!", style: 'encouragement' },
+  { text: "Spot on! 0.45 times 100 equals 45 percent!", style: 'encouragement' },
+  { text: "Spot on! 0.90 times 100 equals 90 percent!", style: 'encouragement' },
+  { text: "Checkout verified! 30 percent equals 0.30!", style: 'encouragement' },
+  { text: "Checkout verified! 25 percent equals 0.25!", style: 'encouragement' },
+  { text: "Checkout verified! 40 percent equals 0.40!", style: 'encouragement' },
+  { text: "Ledger balanced! 30 percent profit means 6 dollars for charity!", style: 'encouragement' },
+  { text: "Ledger balanced! 40 percent profit means 20 dollars for charity!", style: 'encouragement' },
+  { text: "Ledger balanced! 60 percent profit means 60 dollars for charity!", style: 'encouragement' },
+
+  // 32..40: PLAY phase map, answers, hints, & world complete
+  { text: "Welcome to Play! Pick a game mode and choose any of the 10 worlds to test your decimal and percentage skills!", style: 'encouragement' },
+  { text: "Pick the matching decimal or percent! Remember: Decimal times 100 equals Percent.", style: 'instruction' },
+  { text: "Excellent! You've got it!", style: 'encouragement' },
+  { text: "Brilliant! Keep going!", style: 'encouragement' },
+  { text: "That's exactly right! Well done!", style: 'encouragement' },
+  { text: "Not quite, but good try! Remember to multiply by 100 to get a percent.", style: 'thinking' },
+  { text: "Almost! Check your decimal point and try again.", style: 'thinking' },
+  { text: "Time's up! Let's check the explanation.", style: 'thinking' },
+  { text: "Out of lives! Review the rule and try the boss battle again!", style: 'thinking' },
+  { text: "Great job completing this world! Check your stars or try another challenge!", style: 'celebration' },
+
+  // 42..43: REFLECT phase & celebration
+  { text: "Reflect Phase! Answer three quick questions to review what you learned.", style: 'statement' },
+  { text: "Amazing work! You mastered converting decimals and percentages!", style: 'celebration' },
 ];
 
-
-// ── Helpers ───────────────────────────────────────────────────────────────
 function slugify(text) {
   return text
     .toLowerCase()
@@ -93,22 +113,6 @@ function slugify(text) {
     .trim()
     .replace(/\s+/g, '_')
     .slice(0, 55);
-}
-
-// ── CLI args ──────────────────────────────────────────────────────────────
-// node scripts/generate_audio.js --index 4
-// node scripts/generate_audio.js --text "Hello there!" --style celebration
-// node scripts/generate_audio.js --list                (show all phrases + indices)
-function parseArgs() {
-  const args = process.argv.slice(2);
-  const out = {};
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--index') out.index = parseInt(args[++i], 10);
-    if (args[i] === '--text') out.text = args[++i];
-    if (args[i] === '--style') out.style = args[++i];
-    if (args[i] === '--list') out.list = true;
-  }
-  return out;
 }
 
 async function generateAudio(text, style) {
@@ -126,44 +130,8 @@ async function generateAudio(text, style) {
   return Buffer.from(buf);
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────
 (async () => {
   fs.mkdirSync(AUDIO_DIR, { recursive: true });
-  const { index, text: cliText, style: cliStyle, list } = parseArgs();
-
-  if (list) {
-    phrases.forEach((p, i) => console.log(`[${i}] (${p.style}) ${p.text.slice(0, 70)}…`));
-    return;
-  }
-
-  if (cliText) {
-    const style = cliStyle || 'statement';
-    const filename = `audio_${slugify(cliText)}.mp3`;
-    const filePath = path.join(AUDIO_DIR, filename);
-    console.log(`🎙  Generating single statement (${style}): "${cliText.slice(0, 60)}…"`);
-    const buf = await generateAudio(cliText, style);
-    fs.writeFileSync(filePath, buf);
-    console.log(`✅  Saved: public/assets/audio/${filename}`);
-    return;
-  }
-
-  if (Number.isInteger(index)) {
-    const phrase = phrases[index];
-    if (!phrase) {
-      console.error(`❌  No phrase at index ${index}. Run with --list to see valid indices.`);
-      return;
-    }
-    const filename = `audio_${slugify(phrase.text)}_${index}.mp3`;
-    const filePath = path.join(AUDIO_DIR, filename);
-    console.log(`🎙  Generating [${index}] ${phrase.style}: "${phrase.text.slice(0, 60)}…"`);
-    const buf = await generateAudio(phrase.text, phrase.style);
-    fs.writeFileSync(filePath, buf);
-    console.log(`✅  Saved: public/assets/audio/${filename}`);
-    console.log(`ℹ️   This single run does NOT rewrite audioMap.js — run without flags to regenerate the full map.`);
-    return;
-  }
-
-  // No flags: full batch generation
   const audioMapEntries = [];
   let generated = 0;
 
@@ -172,7 +140,6 @@ async function generateAudio(text, style) {
     const filename = `audio_${slugify(text)}_${i}.mp3`;
     const filePath = path.join(AUDIO_DIR, filename);
     const assetPath = `assets/audio/${filename}`;
-
     audioMapEntries.push([text, assetPath]);
 
     if (fs.existsSync(filePath)) {
@@ -194,13 +161,11 @@ async function generateAudio(text, style) {
 
   const mapContent = `// src/utils/audioMap.js
 // AUTO-GENERATED by scripts/generate_audio.js — do not edit by hand.
-// Run \`npm run generate-audio\` to regenerate.
 
 export const audioMap = {
 ${audioMapEntries.map(([text, p]) => `  ${JSON.stringify(text)}: ${JSON.stringify(p)},`).join('\n')}
 };
 `;
   fs.writeFileSync(MAP_PATH, mapContent);
-
-  console.log(`\n✅  Done. Generated ${generated} new files. audioMap.js updated (${audioMapEntries.length} entries).`);
+  console.log(`\n✅  Done. Generated ${generated} new Alice MP3 files. audioMap.js updated (${audioMapEntries.length} entries).`);
 })();
